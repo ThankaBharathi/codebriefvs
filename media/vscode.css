@@ -1,0 +1,5 @@
+/* Native VS Code Webview Stylesheet Placeholder */
+/* VS Code automatically injects theme CSS variables into the webview body. */
+body {
+  box-sizing: border-box;
+}

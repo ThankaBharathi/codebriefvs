@@ -1,0 +1,182 @@
+<!-- 
+  CodeBrief Webview UI Structure
+  This file defines the HTML structure that is mounted in the VS Code sidebar.
+  The actual injection is performed dynamically via SidebarProvider.ts, 
+  which injects stylesheets and script bundles.
+-->
+<div class="codebrief-container">
+  <!-- Header Area -->
+  <header class="header">
+    <div class="logo-area">
+      <span class="logo-icon">⚡</span>
+      <h1 class="logo-text">CodeBrief</h1>
+    </div>
+    <button id="btn-refresh" class="btn-icon" title="Refresh Analysis" style="display: none;">🔄</button>
+  </header>
+
+  <!-- Welcome / Idle State -->
+  <div id="view-welcome" class="state-view active">
+    <div class="welcome-card">
+      <div class="glow-sphere"></div>
+      <div class="welcome-icon">🔍</div>
+      <h2>Analyze Workspace</h2>
+      <p>Transform your current workspace into developer collateral: structured summaries, professional READMEs, resume bullets, and interview guides.</p>
+      <button id="btn-analyze" class="btn btn-primary">Start Static Analysis</button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  <div id="view-loading" class="state-view">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <h3 id="loader-title">Scanning Files...</h3>
+      <p>Building local dependency tree & parsing imports offline.</p>
+      <div class="progress-bar">
+        <div class="progress-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard / Tabs State -->
+  <div id="view-dashboard" class="state-view">
+    <!-- Tabs Nav -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-overview">Overview</button>
+      <button class="tab-btn" data-tab="tab-readme">README</button>
+      <button class="tab-btn" data-tab="tab-resume">Resume</button>
+      <button class="tab-btn" data-tab="tab-interview">Dev Prep</button>
+    </nav>
+
+    <!-- Tabs Content Container -->
+    <div class="tabs-content">
+      <!-- Tab: Overview -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="card summary-header-card">
+          <h3 id="project-name-heading">Project Name</h3>
+          <div id="badges-container" class="badges-row"></div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card stat-card">
+            <span class="stat-label">Project Type</span>
+            <span id="stat-project-type" class="stat-val">Full-Stack Web</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Architecture</span>
+            <span id="stat-architecture" class="stat-val">MVC</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Primary Language</span>
+            <span id="stat-language" class="stat-val">TypeScript</span>
+          </div>
+          <div class="card stat-card">
+            <span class="stat-label">Estimated Size</span>
+            <span id="stat-loc" class="stat-val">4,200 LOC</span>
+          </div>
+        </div>
+
+        <!-- Complexity Card -->
+        <div class="card complexity-card">
+          <h4>System Complexity: <span id="complexity-label" class="complexity-tag">Advanced</span></h4>
+          <div class="gauge-container">
+            <div class="gauge-bar">
+              <div id="complexity-fill" class="gauge-fill" style="width: 75%;"></div>
+            </div>
+            <span id="complexity-score" class="gauge-score">75/100</span>
+          </div>
+          
+          <div class="complexity-breakdown">
+            <div class="breakdown-item">
+              <span>Stack Diversity</span>
+              <span id="breakdown-diversity">20/25</span>
+            </div>
+            <div class="breakdown-item">
+              <span>Feature Density</span>
+              <span id="breakdown-features">20/25</span>
+            </div>
+            <div class="breakdown-item">
+              <span>Codebase Size</span>
+              <span id="breakdown-size">15/25</span>
+            </div>
+            <div class="breakdown-item">
+              <span>Integration Depth</span>
+              <span id="breakdown-integration">20/25</span>
+            </div>
+          </div>
+
+          <p id="complexity-justification" class="justification-text"></p>
+        </div>
+      </section>
+
+      <!-- Tab: README -->
+      <section id="tab-readme" class="tab-panel">
+        <div class="panel-header">
+          <h3>Generated README.md</h3>
+          <div class="action-buttons">
+            <button id="btn-copy-readme" class="btn btn-secondary btn-sm">📋 Copy</button>
+            <button id="btn-export-readme" class="btn btn-primary btn-sm">💾 Export</button>
+          </div>
+        </div>
+        <div class="code-container">
+          <pre><code id="code-readme"></code></pre>
+        </div>
+      </section>
+
+      <!-- Tab: Resume -->
+      <section id="tab-resume" class="tab-panel">
+        <h3>Resume Bullet Variants</h3>
+        <p class="panel-desc">Descriptions highlighting stack mechanics and metrics.</p>
+
+        <!-- Bullets -->
+        <div class="card resume-card">
+          <div class="resume-card-header">
+            <h4>Impact-Focused (Recommended)</h4>
+            <button class="btn-copy-bullet btn-icon-copy" data-target="resume-impact" title="Copy Bullet">📋</button>
+          </div>
+          <p id="resume-impact" class="bullet-text"></p>
+        </div>
+
+        <div class="card resume-card">
+          <div class="resume-card-header">
+            <h4>ATS-Optimized</h4>
+            <button class="btn-copy-bullet btn-icon-copy" data-target="resume-ats" title="Copy Bullet">📋</button>
+          </div>
+          <p id="resume-ats" class="bullet-text"></p>
+        </div>
+
+        <div class="card resume-card">
+          <div class="resume-card-header">
+            <h4>Detailed (Long Format)</h4>
+            <button class="btn-copy-bullet btn-icon-copy" data-target="resume-long" title="Copy Bullet">📋</button>
+          </div>
+          <p id="resume-long" class="bullet-text"></p>
+        </div>
+
+        <div class="card resume-card">
+          <div class="resume-card-header">
+            <h4>Concise (Short Format)</h4>
+            <button class="btn-copy-bullet btn-icon-copy" data-target="resume-short" title="Copy Bullet">📋</button>
+          </div>
+          <p id="resume-short" class="bullet-text"></p>
+        </div>
+      </section>
+
+      <!-- Tab: Dev Prep -->
+      <section id="tab-interview" class="tab-panel">
+        <h3>Interview STAR Talking Points</h3>
+        <div id="interview-accordion" class="accordion"></div>
+
+        <div class="divider"></div>
+
+        <h3>LinkedIn Social Share</h3>
+        <div class="card linkedin-card">
+          <div class="linkedin-card-header">
+            <h4>Draft Post</h4>
+            <button id="btn-copy-linkedin" class="btn btn-secondary btn-sm">📋 Copy</button>
+          </div>
+          <pre id="code-linkedin" class="linkedin-text"></pre>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
