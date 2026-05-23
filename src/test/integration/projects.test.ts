@@ -54,7 +54,7 @@ function setupGit(dir: string) {
   }
 }
 
-describe('CodeBrief Integration Tests (End-to-End)', () => {
+describe('devBrief Integration Tests (End-to-End)', () => {
   beforeAll(() => {
     if (fs.existsSync(TEMP_DIR)) {
       deleteFolderRecursive(TEMP_DIR);

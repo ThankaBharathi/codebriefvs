@@ -1,31 +1,40 @@
 import * as vscode from 'vscode';
+
+import type { WebviewToExtensionMessage, ExtensionToWebviewMessage } from '../types/message.types';
+import type { AnalysisResult } from '../types/analysis.types';
+import type { GeneratedContent } from '../types/generation.types';
+
+import { logger } from '../utils/logger';
+
 import { Scanner } from '../scanner/index';
 import { Analyzer } from '../analyzers/index';
 import { Generator } from '../generators/index';
-import { WebviewToExtensionMessage, ExtensionToWebviewMessage } from '../types/message.types';
-import { AnalysisResult } from '../types/analysis.types';
-import { GeneratedContent } from '../types/generation.types';
-import { logger } from '../utils/logger';
 
+/**
+ * Handles incoming communications from the sidebar webview panel and runs extension routines.
+ */
 export class MessageHandler {
   private static lastAnalysis: AnalysisResult | null = null;
   private static lastContent: GeneratedContent | null = null;
 
   /**
    * Handles messages received from the webview.
+   *
+   * @param message - The raw message payload from the webview container
+   * @param webview - Target webview communication channel
+   * @param context - Extension context settings
    */
   public static async handleMessage(
     message: WebviewToExtensionMessage,
     webview: vscode.Webview,
     context: vscode.ExtensionContext
   ): Promise<void> {
-    logger.info(`Received webview message of type: ${message.type}`);
+    logger.info(`[MessageHandler] Received webview message of type: ${message.type}`);
 
     switch (message.type) {
       case 'READY':
-        // If we already have a cached result, send it back immediately
         if (this.lastAnalysis && this.lastContent) {
-          logger.info('Sending cached analysis to webview');
+          logger.info('[MessageHandler] Sending cached analysis to webview');
           this.postToWebview(webview, {
             type: 'ANALYSIS_COMPLETE',
             payload: {
@@ -50,55 +59,50 @@ export class MessageHandler {
         break;
 
       default:
-        logger.warn(`Unhandled message type`);
+        logger.warn('[MessageHandler] Unhandled message type');
     }
   }
 
   /**
-   * Helper to post strongly-typed messages back to the webview.
+   * Posts strongly-typed message payloads back to the webview frame.
    */
-  private static postToWebview(webview: vscode.Webview, msg: ExtensionToWebviewMessage): void {
-    webview.postMessage(msg);
+  private static postToWebview(webview: vscode.Webview, webviewMessage: ExtensionToWebviewMessage): void {
+    webview.postMessage(webviewMessage);
   }
 
   /**
-   * Runs the full static analysis and generation pipeline.
+   * Runs the full static analysis scanning and developer collateral generation pipeline.
    */
   private static async runAnalysis(webview: vscode.Webview): Promise<void> {
     this.postToWebview(webview, { type: 'ANALYSIS_START' });
 
-    // Ensure there is a workspace open
     const workspaceFolders = vscode.workspace.workspaceFolders;
     if (!workspaceFolders || workspaceFolders.length === 0) {
-      logger.error('No workspace folder is currently open');
+      logger.error('[MessageHandler] No workspace folder is currently open');
       this.postToWebview(webview, {
         type: 'ANALYSIS_ERROR',
         payload: { message: 'No workspace folder open. Please open a directory in VS Code to analyze.' },
       });
-      vscode.window.showErrorMessage('CodeBrief: Please open a workspace folder first.');
+      vscode.window.showErrorMessage('DevBrief: Please open a workspace folder first.');
       return;
     }
 
     const workspacePath = workspaceFolders[0].uri.fsPath;
 
     try {
-      // 1. Scan
-      logger.info('Starting workspace scan');
+      logger.info('[MessageHandler] Starting workspace scan');
       const scanResult = await Scanner.scanWorkspace(workspacePath);
 
-      // 2. Analyze
-      logger.info('Starting static analysis');
+      logger.info('[MessageHandler] Starting static analysis');
       const analysisResult = Analyzer.analyze(scanResult);
 
-      // 3. Generate
-      logger.info('Starting developer collateral generation');
+      logger.info('[MessageHandler] Starting developer collateral generation');
       const generatedContent = Generator.generateAll(analysisResult);
 
-      // Cache results
       this.lastAnalysis = analysisResult;
       this.lastContent = generatedContent;
 
-      logger.info('Analysis pipeline complete');
+      logger.info('[MessageHandler] Analysis pipeline completed');
       this.postToWebview(webview, {
         type: 'ANALYSIS_COMPLETE',
         payload: {
@@ -107,47 +111,46 @@ export class MessageHandler {
         },
       });
 
-      vscode.window.showInformationMessage(`CodeBrief: Workspace "${analysisResult.projectName}" analyzed successfully!`);
-    } catch (error: any) {
-      const errMsg = error?.message || String(error);
-      logger.error(`Error during analysis: ${errMsg}`);
+      vscode.window.showInformationMessage(`DevBrief: Workspace "${analysisResult.projectName}" analyzed successfully.`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`[MessageHandler] Error during analysis: ${errorMessage}`);
       
       this.postToWebview(webview, {
         type: 'ANALYSIS_ERROR',
-        payload: { message: `Analysis failed: ${errMsg}` },
+        payload: { message: `Analysis failed: ${errorMessage}` },
       });
 
-      vscode.window.showErrorMessage(`CodeBrief Analysis failed: ${errMsg}`);
+      vscode.window.showErrorMessage(`DevBrief analysis failed: ${errorMessage}.`);
     }
   }
 
   /**
-   * Copies text to clipboard and notifies both host and webview.
+   * Writes chosen output string properties onto the host operating system clipboard.
    */
   private static async handleCopyText(content: string, label: string, webview: vscode.Webview): Promise<void> {
     try {
       await vscode.env.clipboard.writeText(content);
-      logger.info(`Copied ${label} content to clipboard`);
+      logger.info(`[MessageHandler] Copied ${label} content to clipboard`);
 
-      // Toast feedback
-      vscode.window.showInformationMessage(`CodeBrief: Copied ${label} to clipboard!`);
+      vscode.window.showInformationMessage(`DevBrief: Copied ${label} to clipboard.`);
 
-      // Webview feedback
       this.postToWebview(webview, {
         type: 'COPY_SUCCESS',
         payload: { label },
       });
-    } catch (error: any) {
-      vscode.window.showErrorMessage(`Failed to copy to clipboard: ${error?.message || error}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      vscode.window.showErrorMessage(`Failed to copy to clipboard: ${errorMessage}.`);
     }
   }
 
   /**
-   * Writes the generated README.md to the workspace root directory.
+   * Writes the generated README.md onto the workspace root folder.
    */
   private static async handleExportReadme(webview: vscode.Webview): Promise<void> {
     if (!this.lastContent) {
-      vscode.window.showErrorMessage('CodeBrief: No analysis content available to export.');
+      vscode.window.showErrorMessage('DevBrief: No analysis content available to export.');
       return;
     }
 
@@ -160,24 +163,22 @@ export class MessageHandler {
     const readmeUri = vscode.Uri.file(`${workspacePath}/README.md`);
 
     try {
-      // Check if file already exists to warn user (but in webview context we just write or write to README-codebrief.md)
-      // The user clicked "Export README.md" - so writing to workspace root README.md is the expected direct action.
       const encoder = new TextEncoder();
       const data = encoder.encode(this.lastContent.readme);
 
       await vscode.workspace.fs.writeFile(readmeUri, data);
-      logger.info(`Successfully wrote README.md to ${readmeUri.fsPath}`);
+      logger.info(`[MessageHandler] Successfully wrote README.md to ${readmeUri.fsPath}`);
 
-      vscode.window.showInformationMessage('CodeBrief: README.md successfully created/updated in your workspace root!');
+      vscode.window.showInformationMessage('DevBrief: README.md successfully created or updated in your workspace root.');
 
       this.postToWebview(webview, {
         type: 'EXPORT_SUCCESS',
         payload: { filePath: 'README.md' },
       });
-    } catch (error: any) {
-      const errMsg = error?.message || String(error);
-      logger.error(`Failed to export README: ${errMsg}`);
-      vscode.window.showErrorMessage(`Failed to export README: ${errMsg}`);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      logger.error(`[MessageHandler] Failed to export README: ${errorMessage}`);
+      vscode.window.showErrorMessage(`Failed to export README: ${errorMessage}.`);
     }
   }
 }

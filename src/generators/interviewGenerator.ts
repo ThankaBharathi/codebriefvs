@@ -1,13 +1,21 @@
-import { AnalysisResult, InterviewTalkingPoint } from '../types/index';
+import type { AnalysisResult, InterviewTalkingPoint } from '../types/index';
+
 import { INTERVIEW_TOPICS } from '../constants/templates';
+
 import { logger } from '../utils/logger';
 
+/**
+ * Generates interview talking points matching STAR format frameworks.
+ */
 export class InterviewGenerator {
   /**
    * Generates custom STAR-format interview talking points.
+   *
+   * @param analysis - Unified AnalysisResult details model
+   * @returns Array of structured interview talking points
    */
   public static generate(analysis: AnalysisResult): InterviewTalkingPoint[] {
-    logger.info('Generating STAR interview talking points');
+    logger.info('[InterviewGenerator] Generating STAR interview talking points');
 
     const projectName = analysis.projectName;
     const architecture = analysis.architecture.toUpperCase();
@@ -16,9 +24,8 @@ export class InterviewGenerator {
     if (topTechList.length === 0) {
       topTechList.push(analysis.primaryLanguage);
     }
-    const tech = topTechList.slice(0, 3).join(', ');
+    const technologies = topTechList.slice(0, 3).join(', ');
 
-    // Context heuristic
     let context = 'standard project workspaces';
     if (analysis.projectType.includes('blockchain') || analysis.projectType.includes('web3')) {
       context = 'decentralized dapp environments';
@@ -32,7 +39,6 @@ export class InterviewGenerator {
       context = 'modern web-app deployments';
     }
 
-    // Outcome heuristic
     let outcome = 'developer collateral extraction gaps';
     if (analysis.projectType.includes('blockchain') || analysis.projectType.includes('web3')) {
       outcome = 'smart contract testing hurdles';
@@ -47,19 +53,16 @@ export class InterviewGenerator {
     const fileCount = Math.ceil(analysis.estimatedLOC / 180) || 20;
 
     return INTERVIEW_TOPICS.map((topicTemplate) => {
-      // 1. Explanation template replacements
-      let explanation = topicTemplate.explanation
+      const explanation = topicTemplate.explanation
         .replace('{architecture}', architecture);
 
-      // 2. Follow up template replacements
-      let likelyFollowUp = topicTemplate.likelyFollowUp
+      const likelyFollowUp = topicTemplate.likelyFollowUp
         .replace('{architecture}', architecture);
 
-      // 3. Suggested answer template replacements
-      let suggestedAnswer = topicTemplate.suggestedAnswer
+      const suggestedAnswer = topicTemplate.suggestedAnswer
         .replace('{context}', context)
         .replace('{projectName}', projectName)
-        .replace('{tech}', tech)
+        .replace('{tech}', technologies)
         .replace('{outcome}', outcome)
         .replace('{architecture}', architecture)
         .replace('{fileCount}', fileCount.toString());

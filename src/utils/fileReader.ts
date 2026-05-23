@@ -1,45 +1,50 @@
 import * as vscode from 'vscode';
+
 import { logger } from './logger';
 
 /**
- * Safely reads the text content of a file using VS Code's workspace filesystem API.
- * @param fileUri The URI of the file to read.
- * @returns The string content of the file, or an empty string if reading fails.
+ * Reads the text content of a file using VS Code workspace filesystem API.
+ * Returns an empty string on read failure.
+ *
+ * @param fileUri - The URI identifier of the target file
+ * @returns Promise resolving to text content or empty string
  */
 export async function readFileContent(fileUri: vscode.Uri): Promise<string> {
   try {
-    logger.debug(`Reading file content: ${fileUri.fsPath}`);
-    const rawData = await vscode.workspace.fs.readFile(fileUri);
-    return new TextDecoder('utf-8').decode(rawData);
+    logger.debug(`[FileReader] Accessing file content at: ${fileUri.fsPath}`);
+    const rawBytes = await vscode.workspace.fs.readFile(fileUri);
+    return new TextDecoder('utf-8').decode(rawBytes);
   } catch (error) {
-    logger.debug(`Error reading file ${fileUri.fsPath}: ${error}`);
+    logger.debug(`[FileReader] Failed to read file content at ${fileUri.fsPath}: ${error instanceof Error ? error.message : String(error)}`);
     return '';
   }
 }
 
 /**
- * Checks if a file exists at the given URI.
- * @param fileUri The URI of the file to check.
- * @returns A promise that resolves to true if the file exists, false otherwise.
+ * Assesses whether a file exists at a designated URI location.
+ *
+ * @param fileUri - Target file URI location
+ * @returns Promise resolving to boolean evaluation
  */
 export async function fileExists(fileUri: vscode.Uri): Promise<boolean> {
   try {
-    const stat = await vscode.workspace.fs.stat(fileUri);
-    return stat.type === vscode.FileType.File;
+    const fileStat = await vscode.workspace.fs.stat(fileUri);
+    return fileStat.type === vscode.FileType.File;
   } catch {
     return false;
   }
 }
 
 /**
- * Checks if a directory exists at the given URI.
- * @param dirUri The URI of the directory to check.
- * @returns A promise that resolves to true if the directory exists, false otherwise.
+ * Evaluates whether a directory folder exists at a designated URI location.
+ *
+ * @param directoryUri - Target directory URI location
+ * @returns Promise resolving to boolean evaluation
  */
-export async function dirExists(dirUri: vscode.Uri): Promise<boolean> {
+export async function dirExists(directoryUri: vscode.Uri): Promise<boolean> {
   try {
-    const stat = await vscode.workspace.fs.stat(dirUri);
-    return stat.type === vscode.FileType.Directory;
+    const fileStat = await vscode.workspace.fs.stat(directoryUri);
+    return fileStat.type === vscode.FileType.Directory;
   } catch {
     return false;
   }

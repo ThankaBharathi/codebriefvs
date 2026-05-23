@@ -1,26 +1,30 @@
-import { AnalysisResult } from '../types/analysis.types';
+import type { AnalysisResult } from '../types/analysis.types';
+
 import { BadgeGenerator } from './badgeGenerator';
+
 import { logger } from '../utils/logger';
 
+/**
+ * Generates a professional, production-grade README.md for the analyzed workspace.
+ */
 export class ReadmeGenerator {
   /**
    * Generates a professional, production-grade README.md.
+   *
+   * @param analysis - Unified AnalysisResult details model
+   * @returns Formatted markdown README content
    */
   public static generate(analysis: AnalysisResult): string {
-    logger.info('Generating professional README.md');
+    logger.info('[ReadmeGenerator] Generating professional README.md');
 
-    // 1. Generate Badges
     const badgesRow = BadgeGenerator.generate(analysis);
 
-    // 2. Setup/Running Instructions Heuristic
     const runInstructions = this.getRunInstructions(analysis);
 
-    // 3. Features Bullet List
     const featureSection = analysis.features.length > 0
-      ? analysis.features.map((f) => `- **${f.name}**: Detected via \`${f.detectedFrom}\` (${f.confidence} confidence).`).join('\n')
+      ? analysis.features.map((featureItem) => `- **${featureItem.name}**: Detected via \`${featureItem.detectedFrom}\` (${featureItem.confidence} confidence).`).join('\n')
       : '- **Core System Pipeline**: Analyzed workspace and structured execution flow.';
 
-    // 4. Tech Stack List
     const tech = analysis.techStack;
     const techCategories: string[] = [];
 
@@ -53,7 +57,6 @@ export class ReadmeGenerator {
       ? techCategories.join('\n')
       : `- **Primary Language**: ${analysis.primaryLanguage}`;
 
-    // 5. Architecture Description
     let architectureText = '';
     switch (analysis.architecture) {
       case 'mvc':
@@ -96,19 +99,19 @@ The architecture is built using a **${analysis.architecture.toUpperCase()}** pat
 
 ---
 
-## 🚀 Key Features
+## Key Features
 
 ${featureSection}
 
 ---
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 ${techStackSection}
 
 ---
 
-## 🏗️ Architectural Design
+## Architectural Design
 
 ${architectureText}
 
@@ -119,7 +122,7 @@ To inspect the file organization, view the project tree:
 
 ---
 
-## 📦 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -142,85 +145,73 @@ ${analysis.hasTests ? `### Running Tests
 \`\`\`bash
 ${runInstructions.test}
 \`\`\`
-` : ''}
----
+` : ''}---
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License. See the LICENSE file for more details.
 
 ---
-__Generated automatically with ❤️ by [CodeBrief](https://github.com/ThankaBharathi/codebriefvs) 🚀_
+_Generated automatically by [DevBrief](https://github.com/ThankaBharathi/codebriefvs)_
 `;
   }
 
   /**
-   * Helper to derive commands based on primary language and metadata.
+   * Derives runtime configuration setup commands based on technologies.
    */
   private static getRunInstructions(
-      analysis: AnalysisResult
-    ): { install: string; run: string; test: string } {
+    analysis: AnalysisResult
+  ): { install: string; run: string; test: string } {
+    const language = analysis.primaryLanguage.toLowerCase();
+    const tech = analysis.techStack;
 
-      const lang = analysis.primaryLanguage.toLowerCase();
-      const tech = analysis.techStack;
-
-      // React / Next.js ecosystem
-      if (
-        tech.frontend.includes('React') ||
-        tech.frontend.includes('Next.js')
-      ) {
-        return {
-          install: 'npm install',
-          run: tech.frontend.includes('Next.js')
-            ? 'npm run dev'
-            : 'npm start',
-          test: 'npm run test',
-        };
-      }
-
-      // Node.js / TypeScript ecosystem
-      if (lang === 'typescript' || lang === 'javascript') {
-        return {
-          install: 'npm install',
-          run: 'npm run dev',
-          test: 'npm runtest',
-        };
-      }
-
-      // Python ecosystem
-      if (lang === 'python') {
-        return {
-          install: 'pip install -r requirements.txt',
-          run: 'python main.py',
-          test: 'pytest',
-        };
-      }
-
-      // Go ecosystem
-      if (lang === 'go') {
-        return {
-          install: 'go mod download',
-          run: 'go run .',
-          test: 'go test ./...',
-        };
-      }
-
-      // Rust ecosystem
-      if (lang === 'rust') {
-        return {
-          install: 'cargo build',
-          run: 'cargo run',
-          test: 'cargo test',
-        };
-      }
-
-      // Smart fallback
+    if (
+      tech.frontend.includes('React') ||
+      tech.frontend.includes('Next.js')
+    ) {
       return {
-        install: 'npm install  # or install dependencies manually',
-        run: 'npm run dev  # or execute the main entry file',
-        test: 'npm runtest',
+        install: 'npm install',
+        run: 'npm run dev',
+        test: 'npm test',
       };
     }
 
-  }
+    if (language === 'typescript' || language === 'javascript') {
+      return {
+        install: 'npm install',
+        run: 'npm run dev',
+        test: 'npm test',
+      };
+    }
 
+    if (language === 'python') {
+      return {
+        install: 'pip install -r requirements.txt',
+        run: 'python main.py',
+        test: 'pytest',
+      };
+    }
+
+    if (language === 'go') {
+      return {
+        install: 'go mod download',
+        run: 'go run .',
+        test: 'go test ./...',
+      };
+    }
+
+    if (language === 'rust') {
+      return {
+        install: 'cargo build',
+        run: 'cargo run',
+        test: 'cargo test',
+      };
+    }
+
+    return {
+      install: 'npm install  # or install dependencies manually',
+      run: 'npm run dev  # or execute the main entry file',
+      test: 'npm test',
+    };
+  }
+}

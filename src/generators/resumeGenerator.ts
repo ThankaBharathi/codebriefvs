@@ -1,23 +1,28 @@
-import { AnalysisResult, ResumeBullets } from '../types/index';
+import type { AnalysisResult, ResumeBullets } from '../types/index';
+import type { FileTreeNode } from '../types/scan.types';
+
 import { RESUME_TEMPLATES } from '../constants/templates';
-import { FileTreeNode } from '../types/scan.types';
+
 import { logger } from '../utils/logger';
 
+/**
+ * Generates resume bullets optimized for applicant tracking systems (ATS) and impact assessments.
+ */
 export class ResumeGenerator {
   /**
    * Generates four professional resume bullet points.
+   *
+   * @param analysis - Unified AnalysisResult details model
+   * @returns Generated variants of professional resume bullet points
    */
   public static generate(analysis: AnalysisResult): ResumeBullets {
-    logger.info('Generating resume bullets variants');
+    logger.info('[ResumeGenerator] Generating resume bullets variants');
 
-    // 1. Calculate file count
-    const fileCount = this.countFiles(analysis.hasTests ? 40 : 0, analysis); // dummy/fallback if tree is missing but let's count from tree
+    const fileCount = this.countFiles(analysis);
     
-    // 2. Prep template parameters
     const projectTypeClean = analysis.projectType === 'unknown' ? 'software application' : `${analysis.projectType.replace(/-/g, ' ')} system`;
     const primaryLanguage = analysis.primaryLanguage;
 
-    // Get top technologies
     const topTechList = [...analysis.techStack.allDetected];
     if (topTechList.length === 0) {
       topTechList.push(primaryLanguage);
@@ -26,12 +31,10 @@ export class ResumeGenerator {
     const techList = topTechList.slice(0, 4).join(', ');
     const techStack = topTechList.slice(0, 5).join(', ');
 
-    // Feature descriptions
-    const featuresList = analysis.features.map(f => f.name.replace(' Integration', '').replace(' Processing', ''));
+    const featuresList = analysis.features.map((featureItem) => featureItem.name.replace(' Integration', '').replace(' Processing', ''));
     const features = featuresList.length > 0 ? featuresList.slice(0, 3).join(', ') : 'modular code architecture';
     const featureCount = analysis.features.length || 3;
 
-    // Core problem heuristics
     let coreProblem = 'complex software engineering challenges';
     if (analysis.projectType.includes('web') || analysis.projectType.includes('api')) {
       coreProblem = 'scalable web application workflows';
@@ -43,7 +46,6 @@ export class ResumeGenerator {
       coreProblem = 'infrastructure deployment pipeline bottlenecks';
     }
 
-    // Achievement heuristics
     let achievement = 'structuring modular architectures to reduce codebase overhead';
     if (analysis.hasTests && analysis.hasCICD) {
       achievement = 'enforcing rigorous code standards and automated workflow checks';
@@ -58,7 +60,6 @@ export class ResumeGenerator {
     const verb = 'Architected';
     const complexityLabel = analysis.complexity.label;
 
-    // 3. Perform Substitutions
     const short = RESUME_TEMPLATES.short
       .replace('{projectType}', projectTypeClean)
       .replace('{topTech}', topTech)
@@ -96,12 +97,10 @@ export class ResumeGenerator {
   }
 
   /**
-   * Helper to count files in the analysis result tree.
+   * Estimates project files count based on lines of code metrics.
    */
-  private static countFiles(fallback: number, analysis: AnalysisResult): number {
-    // If the scanner didn't pass folders we count files from standard size heuristics
-    // but we can also estimate it safely from the LOC / 180 or use 12 if none.
-    const est = Math.ceil(analysis.estimatedLOC / 180);
-    return est > 0 ? est : 15;
+  private static countFiles(analysis: AnalysisResult): number {
+    const estimatedCount = Math.ceil(analysis.estimatedLOC / 180);
+    return estimatedCount > 0 ? estimatedCount : 15;
   }
 }

@@ -7,7 +7,7 @@ import { LanguageAnalyzer } from '../../analyzers/languageAnalyzer';
 import { mockReactProject, mockMLProject, mockWeb3Project, mockBackendProject } from '../fixtures/mockProjects';
 import { TechStack, Feature, LanguageBreakdown } from '../../types/analysis.types';
 
-describe('CodeBrief Analyzers Unit Tests', () => {
+describe('DevBrief Analyzers Unit Tests', () => {
   
   // -------------------------------------------------------------
   // LanguageAnalyzer Tests

@@ -1,4 +1,4 @@
-// CodeBrief Webview Main Script
+// DevBrief Webview Main Script
 // Handles state management, DOM rendering, tab switching, and host communications.
 
 (function () {
@@ -79,6 +79,8 @@
 
   // Action listeners
   btnAnalyze.addEventListener('click', () => {
+    const emptyState = document.getElementById('cb-empty-state');
+    if (emptyState) emptyState.style.display = 'none';
     vscode.postMessage({ type: 'ANALYZE_PROJECT' });
   });
 
@@ -95,6 +97,28 @@
       flashButton(btnCopyReadme);
     }
   });
+
+  const copyReadmeBtn = document.getElementById('copy-readme-btn');
+  if (copyReadmeBtn) {
+    copyReadmeBtn.addEventListener('click', () => {
+      const content = document.getElementById('readme-content');
+      if (content) {
+        vscode.postMessage({
+          type: 'COPY_TEXT',
+          payload: {
+            content: content.textContent || content.innerText || '',
+            label: 'README'
+          }
+        });
+        copyReadmeBtn.textContent = '✓';
+        copyReadmeBtn.classList.add('copied');
+        setTimeout(() => {
+          copyReadmeBtn.textContent = '⧉';
+          copyReadmeBtn.classList.remove('copied');
+        }, 2000);
+      }
+    });
+  }
 
   btnExportReadme.addEventListener('click', () => {
     vscode.postMessage({ type: 'EXPORT_README' });
@@ -117,10 +141,10 @@
       const textElement = document.getElementById(targetId);
       if (textElement) {
         let label = 'Resume Bullet';
-        if (targetId.includes('impact')) label = 'Impact-Focused Bullet';
-        if (targetId.includes('ats')) label = 'ATS-Optimized Bullet';
-        if (targetId.includes('long')) label = 'Detailed Bullet';
-        if (targetId.includes('short')) label = 'Short Bullet';
+        if (targetId.includes('impact')) {label = 'Impact-Focused Bullet';}
+        if (targetId.includes('ats')) {label = 'ATS-Optimized Bullet';}
+        if (targetId.includes('long')) {label = 'Detailed Bullet';}
+        if (targetId.includes('short')) {label = 'Short Bullet';}
 
         vscode.postMessage({
           type: 'COPY_TEXT',
@@ -140,15 +164,25 @@
         showLoadingState();
         break;
 
-      case 'ANALYSIS_COMPLETE':
+      case 'ANALYSIS_COMPLETE': {
+        const emptyState = document.getElementById('cb-empty-state');
+        if (emptyState) emptyState.style.display = 'none';
         currentAnalysis = msg.payload.analysis;
         currentContent = msg.payload.content;
         renderDashboard();
         break;
+      }
 
-      case 'ANALYSIS_ERROR':
+      case 'ANALYSIS_ERROR': {
+        const emptyState = document.getElementById('cb-empty-state');
+        if (emptyState) {
+          emptyState.style.display = 'flex';
+          const subtitle = emptyState.querySelector('.cb-empty-subtitle');
+          if (subtitle) subtitle.textContent = 'Analysis failed. Please try again.';
+        }
         showErrorState(msg.payload.message);
         break;
+      }
 
       case 'COPY_SUCCESS':
         // Log copy confirmation
@@ -222,10 +256,10 @@
     
     // Assign label color class
     complexityLabel.className = 'complexity-tag';
-    if (comp.label === 'Beginner') complexityLabel.style.backgroundColor = 'var(--vscode-charts-green, #388a34)';
-    else if (comp.label === 'Intermediate') complexityLabel.style.backgroundColor = 'var(--vscode-charts-yellow, #c49a02)';
-    else if (comp.label === 'Advanced') complexityLabel.style.backgroundColor = 'var(--vscode-charts-orange, #c95d02)';
-    else if (comp.label === 'Expert') complexityLabel.style.backgroundColor = 'var(--vscode-charts-red, #c92202)';
+    if (comp.label === 'Beginner') {complexityLabel.style.backgroundColor = 'var(--vscode-charts-green, #388a34)';}
+    else if (comp.label === 'Intermediate') {complexityLabel.style.backgroundColor = 'var(--vscode-charts-yellow, #c49a02)';}
+    else if (comp.label === 'Advanced') {complexityLabel.style.backgroundColor = 'var(--vscode-charts-orange, #c95d02)';}
+    else if (comp.label === 'Expert') {complexityLabel.style.backgroundColor = 'var(--vscode-charts-red, #c92202)';}
 
     complexityFill.style.width = `${comp.total}%`;
     complexityScore.textContent = `${comp.total}/100`;

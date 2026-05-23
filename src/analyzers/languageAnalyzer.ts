@@ -1,10 +1,9 @@
-import { FileTreeNode } from '../types/scan.types';
-import { LanguageBreakdown } from '../types/analysis.types';
+import type { FileTreeNode } from '../types/scan.types';
+import type { LanguageBreakdown } from '../types/analysis.types';
+
 import { logger } from '../utils/logger';
 
-// Map of common extensions to human-readable programming languages
 const EXTENSION_MAP: Record<string, string> = {
-  // Web Core
   ts: 'TypeScript',
   tsx: 'TypeScript',
   js: 'JavaScript',
@@ -12,7 +11,6 @@ const EXTENSION_MAP: Record<string, string> = {
   mjs: 'JavaScript',
   cjs: 'JavaScript',
   
-  // Backend & Systems
   py: 'Python',
   go: 'Go',
   rs: 'Rust',
@@ -32,7 +30,6 @@ const EXTENSION_MAP: Record<string, string> = {
   dart: 'Dart',
   sol: 'Solidity',
   
-  // Markup & Styling
   html: 'HTML',
   htm: 'HTML',
   css: 'CSS',
@@ -40,7 +37,6 @@ const EXTENSION_MAP: Record<string, string> = {
   sass: 'Sass',
   less: 'Less',
   
-  // Shell & Config
   sh: 'Shell',
   bash: 'Shell',
   sql: 'SQL',
@@ -50,29 +46,35 @@ const EXTENSION_MAP: Record<string, string> = {
   md: 'Markdown',
 };
 
+/**
+ * Analyzes workspace files to compute language metrics and estimate lines of code.
+ */
 export class LanguageAnalyzer {
   /**
    * Analyzes the workspace file tree to break down code languages and estimate LOC.
+   *
+   * @param fileTree - Scanned workspace directory file tree
+   * @returns Breakdown of languages, primary programming language, and estimated LOC
    */
   public static analyze(fileTree: FileTreeNode[]): {
     languages: LanguageBreakdown[];
     primaryLanguage: string;
     estimatedLOC: number;
   } {
-    logger.info('Analyzing languages and estimating codebase size');
+    logger.info('[LanguageAnalyzer] Analyzing languages and estimating codebase size');
 
     const counts: Record<string, number> = {};
     let totalCodeFiles = 0;
 
-    const traverse = (node: FileTreeNode) => {
+    const traverse = (node: FileTreeNode): void => {
       if (node.type === 'file') {
-        const ext = node.extension?.replace('.', '').toLowerCase() || '';
-        const lang = EXTENSION_MAP[ext];
+        const fileExtension = node.extension?.replace('.', '').toLowerCase() || '';
+        const languageName = EXTENSION_MAP[fileExtension];
         
-        if (lang) {
-          counts[lang] = (counts[lang] || 0) + 1;
+        if (languageName) {
+          counts[languageName] = (counts[languageName] || 0) + 1;
           totalCodeFiles++;
-        } else if (ext && !['json', 'md', 'lock', 'env'].includes(ext)) {
+        } else if (fileExtension && !['json', 'md', 'lock', 'env'].includes(fileExtension)) {
           counts['Other'] = (counts['Other'] || 0) + 1;
           totalCodeFiles++;
         }
@@ -83,21 +85,18 @@ export class LanguageAnalyzer {
 
     fileTree.forEach(traverse);
 
-    // Calculate percentages and sort descending
     const languages: LanguageBreakdown[] = Object.keys(counts)
-      .map((lang) => {
-        const count = counts[lang];
+      .map((language) => {
+        const count = counts[language];
         const percentage = totalCodeFiles > 0 ? parseFloat(((count / totalCodeFiles) * 100).toFixed(1)) : 0;
         return {
-          language: lang,
+          language,
           fileCount: count,
           percentage,
         };
       })
       .sort((a, b) => b.percentage - a.percentage);
 
-    // Determine primary language
-    // Determine primary programming language
     const programmingLanguages = [
       'TypeScript',
       'JavaScript',
@@ -116,23 +115,20 @@ export class LanguageAnalyzer {
       'Solidity'
     ];
 
-const filteredLanguages = languages.filter(lang =>
-  programmingLanguages.includes(lang.language)
-);
+    const filteredLanguages = languages.filter((languageItem) =>
+      programmingLanguages.includes(languageItem.language)
+    );
 
-const primaryLanguage =
-  filteredLanguages.length > 0
-    ? filteredLanguages[0].language
-    : 'Unknown';
+    const primaryLanguage =
+      filteredLanguages.length > 0
+        ? filteredLanguages[0].language
+        : 'Unknown';
 
-    // Heuristics: average 180 lines of code (LOC) per standard code file.
-    // Excluding structural JSON or markdown to avoid inflating size.
     let codeFilesForLOC = 0;
-    const locTraverse = (node: FileTreeNode) => {
+    const locTraverse = (node: FileTreeNode): void => {
       if (node.type === 'file') {
-        const ext = node.extension?.replace('.', '').toLowerCase() || '';
-        // Count typical code files
-        if (['ts', 'tsx', 'js', 'jsx', 'py', 'go', 'rs', 'java', 'cpp', 'c', 'cs', 'rb', 'php', 'sol', 'dart', 'html', 'css'].includes(ext)) {
+        const fileExtension = node.extension?.replace('.', '').toLowerCase() || '';
+        if (['ts', 'tsx', 'js', 'jsx', 'py', 'go', 'rs', 'java', 'cpp', 'c', 'cs', 'rb', 'php', 'sol', 'dart', 'html', 'css'].includes(fileExtension)) {
           codeFilesForLOC++;
         }
       } else if (node.children) {
@@ -143,7 +139,7 @@ const primaryLanguage =
 
     const estimatedLOC = codeFilesForLOC * 180;
 
-    logger.info(`Detected primary language: ${primaryLanguage}. Estimated LOC: ${estimatedLOC}`);
+    logger.info(`[LanguageAnalyzer] Primary language detected: ${primaryLanguage}, estimated LOC: ${estimatedLOC}`);
 
     return {
       languages,

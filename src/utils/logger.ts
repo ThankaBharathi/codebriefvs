@@ -2,6 +2,10 @@ import * as vscode from 'vscode';
 
 export type LogLevel = 'DEBUG' | 'INFO' | 'WARN' | 'ERROR';
 
+/**
+ * Centrally managed logging utility for the extension.
+ * Provides console fallback, levels configuration, and outputs to VS Code Output Channel.
+ */
 class Logger {
   private outputChannel: vscode.OutputChannel | null = null;
   private minLevel: LogLevel = 'INFO';
@@ -11,22 +15,30 @@ class Logger {
   }
 
   /**
-   * Initializes the logger output channel. Must be called in extension activation.
+   * Initializes the logging service with the extension context.
+   *
+   * @param context - Extension context for registering the output channel disposable
    */
   public init(context: vscode.ExtensionContext): void {
-    this.outputChannel = vscode.window.createOutputChannel('CodeBrief');
+    this.outputChannel = vscode.window.createOutputChannel('DevBrief');
     context.subscriptions.push(this.outputChannel);
     this.refreshConfig();
   }
 
   /**
-   * Refreshes the log level setting from workspace configuration
+   * Reloads logger settings from current workspace settings.
    */
   public refreshConfig(): void {
-    const config = vscode.workspace.getConfiguration('codebrief');
+    const config = vscode.workspace.getConfiguration('devbrief');
     this.minLevel = (config.get<LogLevel>('logLevel') || 'INFO').toUpperCase() as LogLevel;
   }
 
+  /**
+   * Evaluates if a given message level satisfies the active threshold configuration.
+   *
+   * @param level - Log level to verify
+   * @returns Boolean indicating if logging should occur
+   */
   private shouldLog(level: LogLevel): boolean {
     const levels: Record<LogLevel, number> = {
       'DEBUG': 0,
@@ -37,11 +49,24 @@ class Logger {
     return levels[level] >= levels[this.minLevel];
   }
 
+  /**
+   * Generates a timestamped and formatted log message string.
+   *
+   * @param level - Active log level header
+   * @param message - Payload content
+   * @returns Prepared output string
+   */
   private formatMessage(level: LogLevel, message: string): string {
     const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
-    return `[CodeBrief][${level}][${timestamp}] ${message}`;
+    return `[DevBrief][${level}][${timestamp}] ${message}`;
   }
 
+  /**
+   * Dispatches log entry to output target.
+   *
+   * @param level - Entry log level
+   * @param message - String output payload
+   */
   private log(level: LogLevel, message: string): void {
     if (!this.shouldLog(level)) {
       return;
@@ -55,21 +80,28 @@ class Logger {
   }
 
   /**
-   * Log details useful for developers debugging the extension.
+   * Outputs debug traces helpful during troubleshooting phases.
+   *
+   * @param message - Diagnostic log details
    */
   public debug(message: string): void {
     this.log('DEBUG', message);
   }
 
   /**
-   * Log standard operational events.
+   * Records operational milestones and general state updates.
+   *
+   * @param message - Standard log statement
    */
   public info(message: string): void {
     this.log('INFO', message);
   }
 
   /**
-   * Log warning events, and optionally show a toast notification.
+   * Logs warnings and optionally displays a VS Code warning toast notification.
+   *
+   * @param message - Warning description
+   * @param showToast - Flag to elevate warning display to user toast notification
    */
   public warn(message: string, showToast = false): void {
     this.log('WARN', message);
@@ -79,7 +111,10 @@ class Logger {
   }
 
   /**
-   * Log critical errors and prompt an error message box to the user.
+   * Tracks errors, logs stack details if available, and displays error toast alerts.
+   *
+   * @param message - Context explanation of failure
+   * @param error - Caught error object details
    */
   public error(message: string, error?: unknown): void {
     const errorDetails = error instanceof Error ? `: ${error.message}` : '';

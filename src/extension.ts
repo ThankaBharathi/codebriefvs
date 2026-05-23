@@ -1,30 +1,31 @@
 import * as vscode from 'vscode';
+
 import { logger } from './utils/logger';
-import { SidebarProvider } from './panel/SidebarProvider';
+
 import { registerCommands } from './commands/index';
+import { SidebarProvider } from './panel/SidebarProvider';
 
 /**
- * Extension entry activation point.
+ * Activates the DevBrief extension.
+ * Initializes services, configuration listeners, view providers, and command registrations.
+ *
+ * @param context - The extension context provided by VS Code
  */
 export function activate(context: vscode.ExtensionContext): void {
-  // 1. Initialize Logger
   logger.init(context);
-  logger.info('CodeBrief extension is activating...');
+  logger.info('[Extension] Activating DevBrief extension');
 
-  // 2. React to configuration changes dynamically
   context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('codebrief.logLevel')) {
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration('devbrief.logLevel')) {
         logger.refreshConfig();
-        logger.info('Logger configurations refreshed.');
+        logger.info('[Extension] Logger configuration refreshed');
       }
     })
   );
 
-  // 3. Instantiate Sidebar Provider
   const sidebarProvider = new SidebarProvider(context.extensionUri, context);
 
-  // 4. Register Webview View Provider
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(
       SidebarProvider.viewType,
@@ -32,16 +33,16 @@ export function activate(context: vscode.ExtensionContext): void {
     )
   );
 
-  // 5. Register all custom Commands
   const commandDisposables = registerCommands(context, sidebarProvider);
   context.subscriptions.push(...commandDisposables);
 
-  logger.info('CodeBrief extension successfully activated.');
+  logger.info('[Extension] Extension activated successfully');
 }
 
 /**
- * Extension entry deactivation point.
+ * Deactivates the DevBrief extension.
+ * Performs cleanup of any active extension resources.
  */
 export function deactivate(): void {
-  logger.info('CodeBrief extension deactivated.');
+  logger.info('[Extension] Extension deactivated');
 }

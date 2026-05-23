@@ -1,10 +1,25 @@
-import { TechStack, Feature, ComplexityScore } from '../types/analysis.types';
-import { ScanResult, FileTreeNode } from '../types/scan.types';
+import type { TechStack, Feature, ComplexityScore } from '../types/analysis.types';
+import type { ScanResult, FileTreeNode } from '../types/scan.types';
+
+import { COMPLEXITY_THRESHOLDS } from '../constants/scoring';
+
 import { logger } from '../utils/logger';
 
+/**
+ * Calculates a complexity score for the workspace based on technology diversity, features, size, and integrations.
+ */
 export class ComplexityScorer {
   /**
-   * Calculates the complexity score and generates a professional justification.
+   * Calculates the complexity score and generates a professional technical justification.
+   *
+   * @param scanResult - Comprehensive raw workspace scan result
+   * @param techStack - Extracted technology stack metrics
+   * @param features - Detected application features list
+   * @param estimatedLOC - Estimated lines of code in the project
+   * @param hasTests - Boolean indicating if testing frameworks are present
+   * @param hasCICD - Boolean indicating if CI/CD configurations exist
+   * @param hasDocker - Boolean indicating if containerization files are found
+   * @returns Resolved ComplexityScore rating and breakdown metrics
    */
   public static calculate(
     scanResult: ScanResult,
@@ -15,9 +30,8 @@ export class ComplexityScorer {
     hasCICD: boolean,
     hasDocker: boolean
   ): ComplexityScore {
-    logger.info('Calculating complexity score and writing justification');
+    logger.info('[ComplexityScorer] Calculating complexity score and writing justification');
 
-    // 1. Tech Diversity Score (0–25)
     const techCount = techStack.allDetected.length;
     let techDiversity = 0;
     if (techCount >= 10) {
@@ -30,11 +44,9 @@ export class ComplexityScorer {
       techDiversity = 5;
     }
 
-    // 2. Feature Count Score (0–25)
     const featureCount = features.length;
-    const featureScore = Math.min(25, featureCount * 4); // 6+ features gets ~24/25
+    const featureScore = Math.min(25, featureCount * 4);
 
-    // 3. Codebase Size Score (0–25)
     let codebaseSize = 0;
     const fileCount = this.countFiles(scanResult.fileTree);
 
@@ -48,10 +60,8 @@ export class ComplexityScorer {
       codebaseSize = 5;
     }
 
-    // 4. Integration Depth Score (0–25)
     let integrationDepth = 0;
     
-    // Add points for DevOps / Git
     if (hasDocker) {
       integrationDepth += 5;
     }
@@ -72,25 +82,21 @@ export class ComplexityScorer {
       integrationDepth += 3;
     }
 
-    // Double check caps
     integrationDepth = Math.min(25, integrationDepth);
 
-    // Sum total
     const total = Math.min(100, Math.max(1, techDiversity + featureScore + codebaseSize + integrationDepth));
 
-    // Label determination
     let label: 'Beginner' | 'Intermediate' | 'Advanced' | 'Expert';
-    if (total <= 25) {
-      label = 'Beginner';
-    } else if (total <= 50) {
-      label = 'Intermediate';
-    } else if (total <= 75) {
-      label = 'Advanced';
-    } else {
+    if (total >= COMPLEXITY_THRESHOLDS.EXPERT) {
       label = 'Expert';
+    } else if (total >= COMPLEXITY_THRESHOLDS.ADVANCED) {
+      label = 'Advanced';
+    } else if (total >= COMPLEXITY_THRESHOLDS.INTERMEDIATE) {
+      label = 'Intermediate';
+    } else {
+      label = 'Beginner';
     }
 
-    // Justification construction
     const details: string[] = [];
     if (techCount > 0) {
       details.push(`${techCount} distinct technologies`);
@@ -136,11 +142,11 @@ export class ComplexityScorer {
   }
 
   /**
-   * Counts the total number of files in the file tree recursively.
+   * Recursively counts all files within the folder file tree structure.
    */
   private static countFiles(nodes: FileTreeNode[]): number {
     let count = 0;
-    const traverse = (node: FileTreeNode) => {
+    const traverse = (node: FileTreeNode): void => {
       if (node.type === 'file') {
         count++;
       } else if (node.children) {

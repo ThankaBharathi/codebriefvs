@@ -1,6 +1,10 @@
 import * as vscode from 'vscode';
-import { FileTreeNode } from '../types/scan.types';
-import { getFileExtension, normalizePath } from '../utils/pathUtils';
+
+import type { FileTreeNode } from '../types/scan.types';
+
+import { UI_CONSTANTS } from '../constants/scoring';
+
+import { getFileExtension } from '../utils/pathUtils';
 import { logger } from '../utils/logger';
 
 export interface FolderScanResult {
@@ -9,33 +13,39 @@ export interface FolderScanResult {
   estimatedLOC: number;
 }
 
+/**
+ * Scans directories recursively and constructs the file tree structure representation of the workspace.
+ */
 export class FolderScanner {
-  private static maxDepth = 3;
+  private static maxDepth: number = UI_CONSTANTS.DEFAULT_SCAN_DEPTH;
   private static excludeFolders: Set<string> = new Set();
   private static totalFiles = 0;
   private static totalBytes = 0;
 
   /**
-   * Scans the workspace directory tree up to the configured depth.
-   * @param workspaceRoot Absolute path to workspace root.
+   * Scans the workspace folder structure and returns a normalized file tree.
+   * Skips excluded directories defined in devbrief.excludeFolders configuration.
+   *
+   * @param workspaceRoot - Absolute path to the workspace root folder
+   * @returns Promise resolving to FolderScanResult structure
    */
   public static async scan(workspaceRoot: string): Promise<FolderScanResult> {
-    logger.info('Starting folder and file tree scan...');
+    logger.info('[FolderScanner] Starting folder and file tree scan');
     this.totalFiles = 0;
     this.totalBytes = 0;
 
-    const config = vscode.workspace.getConfiguration('codebrief');
-    this.maxDepth = config.get<number>('maxFolderDepth') ?? 3;
-    const excludes = config.get<string[]>('excludeFolders') ?? [
+    const configuration = vscode.workspace.getConfiguration('devbrief');
+    this.maxDepth = configuration.get<number>('maxFolderDepth') ?? UI_CONSTANTS.DEFAULT_SCAN_DEPTH;
+    const excludes = configuration.get<string[]>('excludeFolders') ?? [
       'node_modules', '.git', 'dist', 'build', '__pycache__', '.next', 'venv', '.venv', 'vendor'
     ];
-    this.excludeFolders = new Set(excludes.map(e => e.toLowerCase()));
+    this.excludeFolders = new Set(excludes.map(exclude => exclude.toLowerCase()));
 
     const rootUri = vscode.Uri.file(workspaceRoot);
     const fileTree = await this.scanDirectory(rootUri, 1, '');
 
     const estimatedLOC = Math.round(this.totalBytes / 40);
-    logger.info(`Folder scan complete. Found ${this.totalFiles} files, estimated LOC: ${estimatedLOC}`);
+    logger.info(`[FolderScanner] Folder scan completed — ${this.totalFiles} files found, estimated LOC: ${estimatedLOC}`);
 
     return {
       fileTree,
@@ -44,14 +54,17 @@ export class FolderScanner {
     };
   }
 
+  /**
+   * Internal recursive directory traversal method.
+   */
   private static async scanDirectory(
-    dirUri: vscode.Uri,
+    directoryUri: vscode.Uri,
     currentDepth: number,
     relativePrefix: string
   ): Promise<FileTreeNode[]> {
     const nodes: FileTreeNode[] = [];
     try {
-      const entries = await vscode.workspace.fs.readDirectory(dirUri);
+      const entries = await vscode.workspace.fs.readDirectory(directoryUri);
       
       const promises = entries.map(async ([name, fileType]) => {
         const lowercaseName = name.toLowerCase();
@@ -60,7 +73,7 @@ export class FolderScanner {
         }
 
         const relativePath = relativePrefix ? `${relativePrefix}/${name}` : name;
-        const entryUri = vscode.Uri.file(`${dirUri.fsPath}/${name}`);
+        const entryUri = vscode.Uri.file(`${directoryUri.fsPath}/${name}`);
 
         if (fileType === vscode.FileType.Directory) {
           const node: FileTreeNode = {
@@ -83,7 +96,6 @@ export class FolderScanner {
             const stat = await vscode.workspace.fs.stat(entryUri);
             this.totalBytes += stat.size;
           } catch {
-            // Fallback: average file size 2KB if stat fails
             this.totalBytes += 2000;
           }
 
@@ -100,10 +112,12 @@ export class FolderScanner {
 
       const resolved = await Promise.all(promises);
       for (const item of resolved) {
-        if (item) { nodes.push(item); }
+        if (item) {
+          nodes.push(item);
+        }
       }
-    } catch (err) {
-      logger.debug(`Error reading directory ${dirUri.fsPath}: ${err}`);
+    } catch (error) {
+      logger.debug(`[FolderScanner] Failed to read directory at ${directoryUri.fsPath}: ${error instanceof Error ? error.message : String(error)}`);
     }
 
     return nodes.sort((a, b) => {

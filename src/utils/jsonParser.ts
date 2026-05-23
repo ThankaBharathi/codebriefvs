@@ -1,10 +1,12 @@
 import { logger } from './logger';
 
 /**
- * Safely parses a JSON string, catching syntax errors and logging them to debug channel.
- * @param content The JSON string to parse.
- * @param fallback The fallback value to return on failure.
- * @returns The parsed object of type T or the fallback value.
+ * Parses a JSON raw string safely.
+ * Returns the fallback value on parsing failures.
+ *
+ * @param content - Raw JSON string content
+ * @param fallback - Default object to return on failure
+ * @returns Parsed typed entity or the fallback object
  */
 export function safeJsonParse<T>(content: string, fallback: T): T {
   if (!content || content.trim() === '') {
@@ -13,7 +15,7 @@ export function safeJsonParse<T>(content: string, fallback: T): T {
   try {
     return JSON.parse(content) as T;
   } catch (error) {
-    logger.debug(`JSON parse error: ${error instanceof Error ? error.message : String(error)}`);
+    logger.debug(`[JsonParser] Failed to parse JSON raw string content: ${error instanceof Error ? error.message : String(error)}`);
     return fallback;
   }
 }

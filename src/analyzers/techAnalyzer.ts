@@ -1,5 +1,6 @@
-import { ScanResult } from '../types/scan.types';
-import { TechStack, LanguageBreakdown } from '../types/analysis.types';
+import type { ScanResult } from '../types/scan.types';
+import type { TechStack, LanguageBreakdown } from '../types/analysis.types';
+
 import {
   FRONTEND_PACKAGES,
   BACKEND_PACKAGES,
@@ -11,16 +12,22 @@ import {
   MOBILE_PACKAGES,
   displayNameMap,
 } from '../constants/techRules';
+
 import { logger } from '../utils/logger';
 
+/**
+ * Analyzes workspace dependencies and source imports to reconstruct the technology stack.
+ */
 export class TechAnalyzer {
   /**
-   * Analyzes dependencies and imports to identify the tech stack components.
-   * @param scanResult The scan result containing dependencies, imports, etc.
-   * @param languages The breakdown of programming languages used.
+   * Analyzes dependencies and imports to identify tech stack components.
+   *
+   * @param scanResult - Comprehensive raw workspace scan result
+   * @param languages - Analyzed language metrics breakdown
+   * @returns Analyzed technology stack categories
    */
   public static analyze(scanResult: ScanResult, languages: LanguageBreakdown[]): TechStack {
-    logger.info('Analyzing tech stack from dependencies and imports');
+    logger.info('[TechAnalyzer] Analyzing tech stack from dependencies and imports');
 
     const frontendSet = new Set<string>();
     const backendSet = new Set<string>();
@@ -32,85 +39,71 @@ export class TechAnalyzer {
     const blockchainSet = new Set<string>();
     const allDetectedSet = new Set<string>();
 
-    // Combine all packages from dependencies, devDependencies, and imports
     const candidatePackages = new Set<string>();
 
-    // Add npm dependencies
-    Object.keys(scanResult.dependencies).forEach((dep) => candidatePackages.add(dep));
-    Object.keys(scanResult.devDependencies).forEach((dep) => candidatePackages.add(dep));
+    Object.keys(scanResult.dependencies).forEach((dependency) => candidatePackages.add(dependency));
+    Object.keys(scanResult.devDependencies).forEach((dependency) => candidatePackages.add(dependency));
 
-    // Add imports (filter out relative paths)
-    scanResult.imports.forEach((imp) => {
-      const mod = imp.moduleName.trim();
-      if (!mod) {
+    scanResult.imports.forEach((importRecord) => {
+      const moduleName = importRecord.moduleName.trim();
+      if (!moduleName) {
         return;
       }
       
-      // Skip relative/internal paths
-      if (mod.startsWith('.') || mod.startsWith('/') || mod.startsWith('~') || mod.startsWith('@/')) {
+      if (moduleName.startsWith('.') || moduleName.startsWith('/') || moduleName.startsWith('~') || moduleName.startsWith('@/')) {
         return;
       }
 
-      // Handle sub-module imports, e.g., 'express/lib/router' -> 'express'
-      // Scoped packages like '@nestjs/core' should be handled carefully
-      let baseModule = mod;
-      if (mod.startsWith('@')) {
-        const parts = mod.split('/');
+      let baseModule = moduleName;
+      if (moduleName.startsWith('@')) {
+        const parts = moduleName.split('/');
         if (parts.length >= 2) {
           baseModule = `${parts[0]}/${parts[1]}`;
         }
       } else {
-        const parts = mod.split('/');
+        const parts = moduleName.split('/');
         baseModule = parts[0];
       }
 
       candidatePackages.add(baseModule);
-      candidatePackages.add(mod); // Add the full import name too just in case
+      candidatePackages.add(moduleName);
     });
 
-    // Classify packages based on pre-defined rule sets
-    candidatePackages.forEach((pkgName) => {
+    candidatePackages.forEach((packageName) => {
       let isMatched = false;
 
-      // Helper to add mapping
-      const addMapping = (set: Set<string>) => {
-        const displayName = displayNameMap[pkgName] || pkgName;
-        set.add(displayName);
+      const addMapping = (targetSet: Set<string>): void => {
+        const displayName = displayNameMap[packageName] || packageName;
+        targetSet.add(displayName);
         allDetectedSet.add(displayName);
         isMatched = true;
       };
 
-      if (FRONTEND_PACKAGES.has(pkgName)) {
+      if (FRONTEND_PACKAGES.has(packageName)) {
         addMapping(frontendSet);
       }
-      if (BACKEND_PACKAGES.has(pkgName)) {
+      if (BACKEND_PACKAGES.has(packageName)) {
         addMapping(backendSet);
       }
-      if (DATABASE_PACKAGES.has(pkgName)) {
+      if (DATABASE_PACKAGES.has(packageName)) {
         addMapping(databaseSet);
       }
-      if (AI_ML_PACKAGES.has(pkgName)) {
+      if (AI_ML_PACKAGES.has(packageName)) {
         addMapping(aiMlSet);
       }
-      if (DEVOPS_PACKAGES.has(pkgName)) {
+      if (DEVOPS_PACKAGES.has(packageName)) {
         addMapping(devopsSet);
       }
-      if (TESTING_PACKAGES.has(pkgName)) {
+      if (TESTING_PACKAGES.has(packageName)) {
         addMapping(testingSet);
       }
-      if (MOBILE_PACKAGES.has(pkgName)) {
+      if (MOBILE_PACKAGES.has(packageName)) {
         addMapping(mobileSet);
       }
-      if (BLOCKCHAIN_PACKAGES.has(pkgName)) {
+      if (BLOCKCHAIN_PACKAGES.has(packageName)) {
         addMapping(blockchainSet);
       }
     });
-
-    // Special check: look for docker configuration or CI/CD configuration files in DevOps
-    // This adds standard display names if specific DevOps indicators were detected in scans
-    if (scanResult.envKeys.length > 0 || scanResult.gitInfo) {
-      // These are indicators but not necessarily packages, so they're handled here
-    }
 
     return {
       frontend: Array.from(frontendSet).sort(),

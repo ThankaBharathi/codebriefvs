@@ -1,46 +1,53 @@
-import * as vscode from 'vscode';
 import * as fs from 'fs';
-import { MessageHandler } from './MessageHandler';
+
+import * as vscode from 'vscode';
+
 import { logger } from '../utils/logger';
 
+import { MessageHandler } from './MessageHandler';
+
+/**
+ * Provides and manages the sidebar webview panel layout within the VS Code UI.
+ */
 export class SidebarProvider implements vscode.WebviewViewProvider {
-  public static readonly viewType = 'codebrief.sidebarView';
-  private _view?: vscode.WebviewView;
+  public static readonly viewType = 'devbrief.sidebarView';
+  private view?: vscode.WebviewView;
 
   constructor(
-    private readonly _extensionUri: vscode.Uri,
-    private readonly _context: vscode.ExtensionContext
+    private readonly extensionUri: vscode.Uri,
+    private readonly context: vscode.ExtensionContext
   ) {}
 
   /**
    * Resolves the WebviewView, configuring options, security, and loading HTML.
+   *
+   * @param webviewView - Webview panel instance to initialize
+   * @param context - Context information about webview view resolution
+   * @param token - Token to cancel resolving processes
    */
   public resolveWebviewView(
     webviewView: vscode.WebviewView,
     context: vscode.WebviewViewResolveContext,
-    _token: vscode.CancellationToken
+    token: vscode.CancellationToken
   ): void {
-    logger.info('Resolving sidebar webview view');
-    this._view = webviewView;
+    logger.info('[SidebarProvider] Resolving sidebar webview view');
+    this.view = webviewView;
 
-    // Configure webview settings
     webviewView.webview.options = {
-    enableScripts: true,
-    localResourceRoots: [
-      this._extensionUri,
-      vscode.Uri.joinPath(this._extensionUri, 'dist', 'webview')
-    ],
-  };
+      enableScripts: true,
+      localResourceRoots: [
+        this.extensionUri,
+        vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview')
+      ],
+    };
 
-    // Construct the webview HTML
     webviewView.webview.html = this.getHtmlForWebview(webviewView.webview);
 
-    // Setup message listener
     webviewView.webview.onDidReceiveMessage(async (message) => {
       try {
-        await MessageHandler.handleMessage(message, webviewView.webview, this._context);
-      } catch (err: any) {
-        logger.error(`Error handling webview message: ${err?.message || err}`);
+        await MessageHandler.handleMessage(message, webviewView.webview, this.context);
+      } catch (error) {
+        logger.error(`[SidebarProvider] Error handling webview message: ${error instanceof Error ? error.message : String(error)}`);
       }
     });
   }
@@ -49,44 +56,40 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
    * Refreshes the webview by executing the analysis pipeline.
    */
   public async forceRefresh(): Promise<void> {
-    if (this._view) {
-      this._view.show(true);
-      // Send a message telling it to start analysis
-      await MessageHandler.handleMessage({ type: 'REFRESH' }, this._view.webview, this._context);
+    if (this.view) {
+      this.view.show(true);
+      await MessageHandler.handleMessage({ type: 'REFRESH' }, this.view.webview, this.context);
     }
   }
 
   /**
-   * Helper to fetch local files, generate CSP headers, and build the index page.
+   * Generates the index document markup containing scripts, styling, and security configurations.
    */
   private getHtmlForWebview(webview: vscode.Webview): string {
-    // Resolve resource URIs
     const styleResetUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'media', 'reset.css')
+      vscode.Uri.joinPath(this.extensionUri, 'media', 'reset.css')
     );
     const styleVSCodeUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'media', 'vscode.css')
+      vscode.Uri.joinPath(this.extensionUri, 'media', 'vscode.css')
     );
-    // NEW — points to dist/webview/ where CopyPlugin puts them
     const styleMainUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'dist', 'webview', 'style.css')
+      vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview', 'style.css')
     );
     const scriptMainUri = webview.asWebviewUri(
-      vscode.Uri.joinPath(this._extensionUri, 'dist', 'webview', 'main.js')
+      vscode.Uri.joinPath(this.extensionUri, 'dist', 'webview', 'main.js')
     );
 
     const templatePath = vscode.Uri.joinPath(
-      this._extensionUri, 'dist', 'webview', 'index.html'
+      this.extensionUri, 'dist', 'webview', 'index.html'
     );
     let bodyHtml = '';
     try {
       bodyHtml = fs.readFileSync(templatePath.fsPath, 'utf8');
-    } catch (err: any) {
-      logger.error(`Failed to read index.html template: ${err?.message || err}`);
-      bodyHtml = `<div class="error-msg">Failed to load UI template.</div>`;
+    } catch (error) {
+      logger.error(`[SidebarProvider] Failed to read index.html template: ${error instanceof Error ? error.message : String(error)}`);
+      bodyHtml = '<div class="error-msg">Failed to load UI template.</div>';
     }
 
-    // Use a nonce for Content Security Policy scripts
     const nonce = this.getNonce();
 
     return `<!DOCTYPE html>
@@ -99,20 +102,17 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
   <link href="${styleResetUri}" rel="stylesheet" />
   <link href="${styleVSCodeUri}" rel="stylesheet" />
   <link href="${styleMainUri}" rel="stylesheet" />
-  <title>CodeBrief</title>
+  <title>DevBrief</title>
 </head>
 <body>
-  <!-- Injected body markup -->
   ${bodyHtml}
-
-  <!-- Load script using the nonce -->
   <script nonce="${nonce}" src="${scriptMainUri}"></script>
 </body>
 </html>`;
   }
 
   /**
-   * Helper to generate a random nonce for CSP validation.
+   * Generates random nonce for validation purposes.
    */
   private getNonce(): string {
     let text = '';

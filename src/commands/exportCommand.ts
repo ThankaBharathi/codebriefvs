@@ -5,15 +5,15 @@ import { Generator } from '../generators/index';
 import { logger } from '../utils/logger';
 
 /**
- * Registers the 'codebrief.exportReadme' command.
+ * Registers the 'devbrief.exportReadme' command.
  */
 export function registerExportCommand(context: vscode.ExtensionContext): vscode.Disposable {
-  return vscode.commands.registerCommand('codebrief.exportReadme', async () => {
-    logger.info('Executing codebrief.exportReadme command');
+  return vscode.commands.registerCommand('devbrief.exportReadme', async () => {
+    logger.info('Executing devbrief.exportReadme command');
 
     const workspaceFolders = vscode.workspace.workspaceFolders;
     if (!workspaceFolders || workspaceFolders.length === 0) {
-      vscode.window.showErrorMessage('CodeBrief: Please open a workspace folder to export README.');
+      vscode.window.showErrorMessage('DevBrief: Please open a workspace folder to export README.');
       return;
     }
 
@@ -23,7 +23,7 @@ export function registerExportCommand(context: vscode.ExtensionContext): vscode.
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: 'CodeBrief: Exporting README.md...',
+        title: 'DevBrief: Exporting README.md...',
         cancellable: false,
       },
       async (progress) => {
@@ -43,10 +43,10 @@ export function registerExportCommand(context: vscode.ExtensionContext): vscode.
           await vscode.workspace.fs.writeFile(readmeUri, encoder.encode(content.readme));
 
           logger.info(`Export complete to: ${readmeUri.fsPath}`);
-          vscode.window.showInformationMessage('CodeBrief: README.md successfully created/updated in workspace root!');
+          vscode.window.showInformationMessage('DevBrief: README.md successfully created/updated in workspace root!');
         } catch (error: any) {
           logger.error(`Failed to export README: ${error?.message || error}`);
-          vscode.window.showErrorMessage(`CodeBrief Export Failed: ${error?.message || error}`);
+          vscode.window.showErrorMessage(`DevBrief Export Failed: ${error?.message || error}`);
         }
       }
     );

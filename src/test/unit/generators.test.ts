@@ -6,7 +6,7 @@ import { LinkedinGenerator } from '../../generators/linkedinGenerator';
 import { InterviewGenerator } from '../../generators/interviewGenerator';
 import { AnalysisResult } from '../../types/analysis.types';
 
-describe('CodeBrief Generators Unit Tests', () => {
+describe('DevBrief Generators Unit Tests', () => {
   // Mock Analysis Result for inputs
   const mockAnalysis: AnalysisResult = {
     projectName: 'test-app',
@@ -83,7 +83,7 @@ describe('CodeBrief Generators Unit Tests', () => {
   describe('SummaryGenerator', () => {
     test('should contain project name and headers in summary', () => {
       const summary = SummaryGenerator.generate(mockAnalysis);
-      expect(summary).toContain('# CodeBrief Project Summary: test-app');
+      expect(summary).toContain('# DevBrief Project Summary: test-app');
     });
 
     test('should format tech stack items as lists in summary output', () => {

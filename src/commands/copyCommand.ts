@@ -9,15 +9,15 @@ interface QuickPickCollateralItem extends vscode.QuickPickItem {
 }
 
 /**
- * Registers the 'codebrief.copyCollateral' command.
+ * Registers the 'devbrief.copyCollateral' command.
  */
 export function registerCopyCommand(context: vscode.ExtensionContext): vscode.Disposable {
-  return vscode.commands.registerCommand('codebrief.copyCollateral', async () => {
-    logger.info('Executing codebrief.copyCollateral command');
+  return vscode.commands.registerCommand('devbrief.copyCollateral', async () => {
+    logger.info('Executing devbrief.copyCollateral command');
 
     const workspaceFolders = vscode.workspace.workspaceFolders;
     if (!workspaceFolders || workspaceFolders.length === 0) {
-      vscode.window.showErrorMessage('CodeBrief: Please open a workspace folder to copy collateral.');
+      vscode.window.showErrorMessage('DevBrief: Please open a workspace folder to copy collateral.');
       return;
     }
 
@@ -36,7 +36,7 @@ export function registerCopyCommand(context: vscode.ExtensionContext): vscode.Di
     ];
 
     const selected = await vscode.window.showQuickPick(options, {
-      placeHolder: 'Select the CodeBrief collateral to copy to clipboard',
+      placeHolder: 'Select the DevBrief collateral to copy to clipboard',
     });
 
     if (!selected) {
@@ -46,7 +46,7 @@ export function registerCopyCommand(context: vscode.ExtensionContext): vscode.Di
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: `CodeBrief: Compiling "${selected.label}"...`,
+        title: `DevBrief: Compiling "${selected.label}"...`,
         cancellable: false,
       },
       async (progress) => {
@@ -94,11 +94,11 @@ ${pt.suggestedAnswer}`
 
           // Write to clipboard
           await vscode.env.clipboard.writeText(textToCopy);
-          vscode.window.showInformationMessage(`CodeBrief: Copied "${selected.label}" to clipboard successfully!`);
+          vscode.window.showInformationMessage(`DevBrief: Copied "${selected.label}" to clipboard successfully!`);
           logger.info(`Copied selected "${selected.key}" collateral`);
         } catch (error: any) {
           logger.error(`Failed to copy collateral: ${error?.message || error}`);
-          vscode.window.showErrorMessage(`CodeBrief Copy Failed: ${error?.message || error}`);
+          vscode.window.showErrorMessage(`DevBrief Copy Failed: ${error?.message || error}`);
         }
       }
     );

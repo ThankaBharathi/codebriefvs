@@ -1,32 +1,40 @@
 import { exec } from 'child_process';
-import { GitInfo } from '../types/scan.types';
+import { promisify } from 'util';
+
+import type { GitInfo } from '../types/scan.types';
+
 import { logger } from '../utils/logger';
 
+const execAsync = promisify(exec);
+
+/**
+ * Scans the workspace directory to retrieve Git repository metadata.
+ */
 export class GitScanner {
   /**
-   * Scans git metadata in the workspace folder.
-   * @param workspaceRoot Absolute path to workspace root.
-   * @returns GitInfo object or null if git is not available or initialized.
+   * Scans Git metadata in the workspace folder.
+   *
+   * @param workspaceRoot - The absolute path of the workspace folder root
+   * @returns Promise resolving to GitInfo object or null if git is not initialized
    */
   public static async scan(workspaceRoot: string): Promise<GitInfo | null> {
-    logger.info('Starting Git repository metadata scan...');
+    logger.info('[GitScanner] Starting Git repository metadata scan');
     try {
-      // First check if git is initialized by running git status
       await this.runGitCommand('git rev-parse --is-inside-work-tree', workspaceRoot);
     } catch {
-      logger.debug('Git not initialized in this workspace folder.');
+      logger.debug('[GitScanner] Git not initialized in this workspace folder');
       return null;
     }
 
     try {
       const remoteUrl = await this.runGitCommand('git remote get-url origin', workspaceRoot).catch(() => null);
       const currentBranch = await this.runGitCommand('git branch --show-current', workspaceRoot).catch(() => null);
-      const commitCountStr = await this.runGitCommand('git rev-list --count HEAD', workspaceRoot).catch(() => '0');
-      const commitCount = parseInt(commitCountStr, 10) || 0;
+      const commitCountString = await this.runGitCommand('git rev-list --count HEAD', workspaceRoot).catch(() => '0');
+      const commitCount = parseInt(commitCountString, 10) || 0;
       const lastCommitDate = await this.runGitCommand('git log -1 --format=%cd --date=short', workspaceRoot).catch(() => null);
       const authorName = await this.runGitCommand('git log -1 --format=%an', workspaceRoot).catch(() => null);
 
-      logger.info(`Git scan complete. Found branch: ${currentBranch || 'unknown'}, commits: ${commitCount}`);
+      logger.info(`[GitScanner] Git scan completed — branch: ${currentBranch || 'unknown'}, commits: ${commitCount}`);
       return {
         remoteUrl,
         currentBranch,
@@ -34,21 +42,17 @@ export class GitScanner {
         lastCommitDate,
         authorName
       };
-    } catch (err) {
-      logger.debug(`Error reading Git info: ${err}`);
+    } catch (error) {
+      logger.debug(`[GitScanner] Failed to parse Git information: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
   }
 
-  private static runGitCommand(command: string, cwd: string): Promise<string> {
-    return new Promise((resolve, reject) => {
-      exec(command, { cwd }, (error, stdout, stderr) => {
-        if (error) {
-          reject(error);
-        } else {
-          resolve(stdout.trim());
-        }
-      });
-    });
+  /**
+   * Helper utility executing a shell git command asynchronously.
+   */
+  private static async runGitCommand(command: string, cwd: string): Promise<string> {
+    const { stdout } = await execAsync(command, { cwd });
+    return stdout.trim();
   }
 }

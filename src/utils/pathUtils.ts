@@ -1,42 +1,51 @@
 import * as vscode from 'vscode';
 
 /**
- * Returns the file extension of a path or null if none exists.
- * @param path The filepath string.
+ * Extracts the file extension type from a path string in lowercase format.
+ * Returns null if no valid extension exists.
+ *
+ * @param filePath - The full file path string
+ * @returns File extension string or null
  */
-export function getFileExtension(path: string): string | null {
-  const parts = path.split(/[\\/]/);
-  const fileName = parts[parts.length - 1];
+export function getFileExtension(filePath: string): string | null {
+  const pathParts = filePath.split(/[\\/]/);
+  const fileName = pathParts[pathParts.length - 1];
   if (!fileName || !fileName.includes('.') || fileName.startsWith('.')) {
     return null;
   }
-  const extParts = fileName.split('.');
-  return extParts[extParts.length - 1].toLowerCase();
+  const extensionParts = fileName.split('.');
+  return extensionParts[extensionParts.length - 1].toLowerCase();
 }
 
 /**
- * Normalizes windows backslashes to forward slashes for consistent relative paths.
- * @param path The path string.
+ * Standardizes Windows path slashes to unified forward slash structures.
+ *
+ * @param pathString - Source system path structure
+ * @returns Normalized forward slash path string
  */
-export function normalizePath(path: string): string {
-  return path.replace(/\\/g, '/');
+export function normalizePath(pathString: string): string {
+  return pathString.replace(/\\/g, '/');
 }
 
 /**
- * Resolves a file relative path inside the active workspace.
- * @param workspaceRoot The root workspace folder path.
- * @param relativePath The target file relative path.
+ * Builds an absolute workspace file URI from a relative directory location.
+ *
+ * @param workspaceRoot - System root workspace directory path
+ * @param relativePath - Target relative path location
+ * @returns Resolved file URI
  */
 export function getWorkspaceUri(workspaceRoot: string, relativePath: string): vscode.Uri {
   return vscode.Uri.file(`${workspaceRoot}/${relativePath}`);
 }
 
 /**
- * Extracts the base name from a file path.
- * @param path The filepath string.
+ * Derives the filename base segment from a path structure.
+ *
+ * @param filePath - Target file path string
+ * @returns Name of the file base segment
  */
-export function getBasename(path: string): string {
-  const normalized = normalizePath(path);
-  const parts = normalized.split('/');
-  return parts[parts.length - 1] || '';
+export function getBasename(filePath: string): string {
+  const normalizedPath = normalizePath(filePath);
+  const pathParts = normalizedPath.split('/');
+  return pathParts[pathParts.length - 1] || '';
 }

@@ -1,165 +1,73 @@
-# CodeBrief ⚡
+# codebriefvs
 
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
-![VS Code](https://img.shields.io/badge/VS%20Code-1.85+-007ACC)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Offline](https://img.shields.io/badge/offline-100%25-success)
+![Language](https://img.shields.io/badge/Language-TypeScript-3178c6?style=flat-square) ![Type](https://img.shields.io/badge/Type-devops%20infra-violet?style=flat-square) ![Architecture](https://img.shields.io/badge/Architecture-monolith-brightgreen?style=flat-square) ![Complexity](https://img.shields.io/badge/Complexity-67%2F100--Advanced-orange?style=flat-square) ![Tests](https://img.shields.io/badge/Tests-Passing-success?style=flat-square) ![Offline](https://img.shields.io/badge/Offline-100%25-success?style=flat-square)
 
-> Turn any codebase into professional documentation, resume content, interview talking points, and LinkedIn-ready project summaries — instantly.
+## Description
 
-CodeBrief is a **VS Code extension** that performs **offline static analysis** of your workspace, identifies technologies, detects architecture patterns, analyzes project complexity, and automatically generates:
+Welcome to **codebriefvs**! This is a professional **devops infra** codebase designed and developed with **TypeScript**. 
 
-✅ Professional `README.md` files  
-✅ Resume-ready project descriptions  
-✅ ATS-optimized bullet points  
-✅ Interview STAR talking points  
-✅ LinkedIn-ready launch posts  
-✅ Developer project insights
-
-Everything runs **100% locally inside VS Code** — no API keys, no cloud dependency.
+The architecture is built using a **MONOLITH** pattern to guarantee maintainability, modularity, and smooth scaling.
 
 ---
 
-## ✨ Features
+## Key Features
 
-### 📊 Smart Project Analysis
-Automatically detects:
-
-- Frameworks & libraries
-- Project architecture
-- Technology stack
-- Codebase complexity
-- Folder structure
-- Features & integrations
-
-Supported examples:
-
-- Next.js
-- React
-- TypeScript
-- Python
-- Node.js
-- Tailwind CSS
-- Prisma
-- MongoDB
-- Web3 projects
-- AI/ML repositories
+- **AI / ML Model Inference**: Detected via `file: projectClassifier.ts` (high confidence).
+- **REST API Layer**: Detected via `file: MessageHandler.ts` (high confidence).
+- **File Upload & Storage**: Detected via `folder: media, file: fileReader.ts` (high confidence).
+- **Background Jobs & Queues**: Detected via `file: tasks.json` (medium confidence).
+- **Data Preprocessing Pipeline**: Detected via `file: featureAnalyzer.ts, file: featureRules.ts` (medium confidence).
+- **CI/CD Pipeline**: Detected via `folder: .github, file: ci.yml` (high confidence).
+- **Testing Suite**: Detected via `folder: test, folder: integration, file: extension.test.ts` (high confidence).
 
 ---
 
-### 📝 README Generator
-Generate production-style README files automatically.
+## Technology Stack
 
-CodeBrief creates:
-
-- Project overview
-- Technology stack
-- Architecture explanation
-- Features list
-- Installation guide
-- Run instructions
-- Test commands
+- **Frontend**: Webpack
+- **Testing & Quality**: Jest, Sinon.js Mocking
 
 ---
 
-### 💼 Resume Bullet Generator
-Generate recruiter-friendly project descriptions:
+## Architectural Design
 
-- Impact-focused bullets
-- ATS-optimized content
-- Short resume format
-- Detailed portfolio format
+Built as a cohesive monolithic codebase where data layer, backend routes, and business rules share a unified execution process.
 
-Perfect for:
-
-- Resume projects
-- Placement preparation
-- Portfolio building
+To inspect the file organization, view the project tree:
+- Modular folders separating core features
+- Centralized configuration files for setup and execution
+- Unified workspace settings
 
 ---
 
-### 🎯 Interview Preparation (STAR Format)
-Prepare for technical interviews with automatically generated:
+## Getting Started
 
-- Project motivation explanation
-- Architecture decisions
-- Technical challenges
-- Scaling roadmap
-- STAR-format answers
+### Prerequisites
 
----
+Ensure you have the appropriate runtime installed for **TypeScript** development.
 
-### 🚀 LinkedIn Post Generator
-Generate professional launch posts for your projects instantly.
+### Installation
 
-No more:
-
-❌ “Completed my project” posts
-
-Instead generate:
-
-✅ polished technical launch content
-
----
-
-## 📸 Screenshots
-
-### Project Overview
-
-![Project Overview](images/overview.png)
-
-### README Generator
-
-![README Generator](images/readme.png)
-
-### Resume Generator
-
-![Resume Generator](images/resume.png)
-
-### Dev Prep Assistant
-
-![Dev Prep Assistant](images/devprep.png)
-
----
-
-## ⚡ Commands
-
-Open Command Palette:
-
-```txt
-Ctrl + Shift + P
+```bash
+npm install
 ```
 
-Search for:
+### Running the Application
 
-### Analyze Workspace
-
-```txt
-CodeBrief: Analyze Workspace
+```bash
+npm run dev
 ```
 
-Analyze the current workspace and generate insights.
+### Running Tests
 
-### Refresh Analysis
-
-```txt
-CodeBrief: Refresh Static Analysis
+```bash
+npm test
 ```
+---
 
-Re-run project analysis.
+## License
 
-### Export README
+This project is licensed under the MIT License. See the LICENSE file for more details.
 
-```txt
-CodeBrief: Export README.md
-```
-
-Generate a professional README automatically.
-
-### Copy Developer Collateral
-
-```txt
-CodeBrief: Copy Developer Collateral
-```
-
-Copy resume-ready content instantly.
+---
+_Generated automatically by [DevBrief](https://github.com/ThankaBharathi/codebriefvs)_

@@ -1,39 +1,51 @@
 import * as vscode from 'vscode';
-import { ImportRecord, FileTreeNode } from '../types/scan.types';
+
+import type { ImportRecord, FileTreeNode } from '../types/scan.types';
+
+import { UI_CONSTANTS } from '../constants/scoring';
+
 import { readFileContent } from '../utils/fileReader';
 import { getWorkspaceUri } from '../utils/pathUtils';
 import { logger } from '../utils/logger';
 
+/**
+ * Scans workspace source code files to extract code level imports.
+ */
 export class ImportScanner {
-  private static maxFilesToScan = 50;
+  private static maxFilesToScan = UI_CONSTANTS.MAX_IMPORT_SCAN_FILES;
 
   /**
-   * Traverses the folder tree, selects up to 50 source files, and scans them for imports.
-   * @param workspaceRoot Absolute path to workspace root.
-   * @param fileTree The scanned file tree.
+   * Traverses the file tree structure, selects candidate source files, and parses their imports.
+   *
+   * @param workspaceRoot - The absolute path of the workspace folder root
+   * @param fileTree - The pre-scanned folder file tree structure
+   * @returns Promise resolving to an array of parsed import statements
    */
   public static async scan(workspaceRoot: string, fileTree: FileTreeNode[]): Promise<ImportRecord[]> {
-    logger.info('Starting source file import scan...');
+    logger.info('[ImportScanner] Starting source file import scan');
     const importRecords: ImportRecord[] = [];
     const sourceFiles = this.collectSourceFiles(fileTree).slice(0, this.maxFilesToScan);
 
-    logger.debug(`Found ${sourceFiles.length} candidate files to parse for imports.`);
+    logger.debug(`[ImportScanner] Found ${sourceFiles.length} candidate files to parse for imports`);
 
     for (const relativePath of sourceFiles) {
-      const uri = getWorkspaceUri(workspaceRoot, relativePath);
+      const fileUri = getWorkspaceUri(workspaceRoot, relativePath);
       try {
-        const content = await readFileContent(uri);
+        const content = await readFileContent(fileUri);
         const fileImports = this.parseImports(relativePath, content);
         importRecords.push(...fileImports);
-      } catch (err) {
-        logger.debug(`Skipping import scan for ${relativePath}: ${err}`);
+      } catch (error) {
+        logger.debug(`[ImportScanner] Skipping import scan for file at ${relativePath}: ${error instanceof Error ? error.message : String(error)}`);
       }
     }
 
-    logger.info(`Import scan complete. Found ${importRecords.length} import statements.`);
+    logger.info(`[ImportScanner] Import scan completed — ${importRecords.length} import statements detected`);
     return importRecords;
   }
 
+  /**
+   * Recursively aggregates all source file paths from the file tree structure.
+   */
   private static collectSourceFiles(nodes: FileTreeNode[]): string[] {
     const paths: string[] = [];
     const supportedExtensions = new Set(['js', 'jsx', 'ts', 'tsx', 'py', 'go', 'rs', 'java', 'rb']);
@@ -50,6 +62,9 @@ export class ImportScanner {
     return paths;
   }
 
+  /**
+   * Directs parsing of a file based on its extension.
+   */
   private static parseImports(filePath: string, content: string): ImportRecord[] {
     const records: ImportRecord[] = [];
     const lines = content.split(/\r?\n/);
@@ -72,10 +87,11 @@ export class ImportScanner {
     return records;
   }
 
+  /**
+   * Parses imports for JavaScript and TypeScript syntax.
+   */
   private static parseJsTsImports(filePath: string, lines: string[], records: ImportRecord[]): void {
-    // Matches: import { x } from 'mod'; or import x from 'mod'; or import 'mod';
     const esmRegex = /import\s+(?:(?:\s*[a-zA-Z0-9_*$,{}\s]+\s+from\s+)|)['"]([^'"]+)['"]/g;
-    // Matches: require('mod');
     const cjsRegex = /require\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
     for (const line of lines) {
@@ -103,8 +119,10 @@ export class ImportScanner {
     }
   }
 
+  /**
+   * Parses imports for Python files.
+   */
   private static parsePythonImports(filePath: string, lines: string[], records: ImportRecord[]): void {
-    // Matches: import x or from x import y
     const importRegex = /^\s*import\s+([a-zA-Z0-9_.-]+)/;
     const fromRegex = /^\s*from\s+([a-zA-Z0-9_.-]+)\s+import/;
 
@@ -128,6 +146,9 @@ export class ImportScanner {
     }
   }
 
+  /**
+   * Parses imports for Go source files.
+   */
   private static parseGoImports(filePath: string, lines: string[], records: ImportRecord[]): void {
     let inImportBlock = false;
     const singleImportRegex = /^\s*import\s+['"]([^'"]+)['"]/;
@@ -161,8 +182,10 @@ export class ImportScanner {
     }
   }
 
+  /**
+   * Parses imports for Rust crates.
+   */
   private static parseRustImports(filePath: string, lines: string[], records: ImportRecord[]): void {
-    // use std::collections::HashMap; -> std or external crate
     const useRegex = /^\s*use\s+([a-zA-Z0-9_]+)/;
     const externRegex = /^\s*extern\s+crate\s+([a-zA-Z0-9_]+)/;
 
@@ -184,24 +207,29 @@ export class ImportScanner {
     }
   }
 
+  /**
+   * Parses imports for Java files.
+   */
   private static parseJavaImports(filePath: string, lines: string[], records: ImportRecord[]): void {
     const importRegex = /^\s*import\s+(?:static\s+)?([a-zA-Z0-9_.-]+);/;
     for (const line of lines) {
       const match = importRegex.exec(line);
       if (match && match[1]) {
-        // e.g. java.util.List -> java
         const rootPkg = match[1].split('.')[0];
-        records.push({ filePath, moduleName: rootPkg, importType: 'esm' }); // Reuse ESM tag
+        records.push({ filePath, moduleName: rootPkg, importType: 'esm' });
       }
     }
   }
 
+  /**
+   * Parses imports for Ruby scripts.
+   */
   private static parseRubyImports(filePath: string, lines: string[], records: ImportRecord[]): void {
     const requireRegex = /^\s*require\s+['"]([^'"]+)['"]/;
     for (const line of lines) {
       const match = requireRegex.exec(line);
       if (match && match[1]) {
-        records.push({ filePath, moduleName: match[1], importType: 'commonjs' }); // Reuse tag
+        records.push({ filePath, moduleName: match[1], importType: 'commonjs' });
       }
     }
   }

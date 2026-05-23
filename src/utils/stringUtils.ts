@@ -1,31 +1,42 @@
 /**
- * Capitalizes the first character of a string.
+ * Capitalizes the initial character of a target string.
+ *
+ * @param sourceString - Target input string
+ * @returns Capitalized string value
  */
-export function capitalize(str: string): string {
-  if (!str) {
+export function capitalize(sourceString: string): string {
+  if (!sourceString) {
     return '';
   }
-  return str.charAt(0).toUpperCase() + str.slice(1);
+  return `${sourceString.charAt(0).toUpperCase()}${sourceString.slice(1)}`;
 }
 
 /**
- * Truncates text to a maximum length and appends ellipsis.
+ * Truncates a string to a max length limit and appends a suffix.
+ *
+ * @param sourceString - Target input string
+ * @param maxLength - Maximum permitted length
+ * @param suffix - Suffix to append on truncation
+ * @returns Truncated string representation
  */
-export function truncate(str: string, maxLength: number, suffix = '...'): string {
-  if (!str || str.length <= maxLength) {
-    return str;
+export function truncate(sourceString: string, maxLength: number, suffix = '...'): string {
+  if (!sourceString || sourceString.length <= maxLength) {
+    return sourceString;
   }
-  return str.substring(0, maxLength - suffix.length) + suffix;
+  return `${sourceString.substring(0, maxLength - suffix.length)}${suffix}`;
 }
 
 /**
- * Slugifies a title into a URL/id-friendly lowercase string.
+ * Transforms a title string into a lowercase slug.
+ *
+ * @param sourceString - Target input string
+ * @returns Sluggified string representation
  */
-export function slugify(str: string): string {
-  if (!str) {
+export function slugify(sourceString: string): string {
+  if (!sourceString) {
     return '';
   }
-  return str
+  return sourceString
     .toLowerCase()
     .trim()
     .replace(/[^\w\s-]/g, '')
